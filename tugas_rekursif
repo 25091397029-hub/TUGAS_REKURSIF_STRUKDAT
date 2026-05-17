@@ -1,0 +1,353 @@
+# ============================================================
+# TUGAS REKURSIF - Algoritma Backtracking
+# 1. N-Queens
+# 2. Knight's Tour (Tur Kuda)
+# 3. Knapsack Problem
+# ============================================================
+
+
+# ============================================================
+# 1. N-QUEENS (N-Ratu)
+# ============================================================
+
+def is_safe_queen(board, row, col, n):
+    """Cek apakah aman menempatkan ratu di posisi (row, col)."""
+    # Cek kolom yang sama di baris atas
+    for i in range(row):
+        if board[i][col] == 'Q':
+            return False
+
+    # Cek diagonal kiri atas
+    i, j = row - 1, col - 1
+    while i >= 0 and j >= 0:
+        if board[i][j] == 'Q':
+            return False
+        i -= 1
+        j -= 1
+
+    # Cek diagonal kanan atas
+    i, j = row - 1, col + 1
+    while i >= 0 and j < n:
+        if board[i][j] == 'Q':
+            return False
+        i -= 1
+        j += 1
+
+    return True
+
+
+def solve_nqueens(board, row, n):
+    """Rekursif backtracking untuk N-Queens."""
+    if row == n:
+        return True  # Semua ratu berhasil ditempatkan
+
+    for col in range(n):
+        if is_safe_queen(board, row, col, n):
+            board[row][col] = 'Q'
+            if solve_nqueens(board, row + 1, n):
+                return True
+            board[row][col] = '.'  # Backtrack
+
+    return False
+
+
+def print_board_queens(board, n):
+    """Cetak papan N-Queens."""
+    print("\n+---" * n + "+")
+    for row in board:
+        print("| " + " | ".join(row) + " |")
+        print("+---" * n + "+")
+
+
+def nqueens_main():
+    print("=" * 50)
+    print("         SOAL 1: N-QUEENS (N-RATU)")
+    print("=" * 50)
+    try:
+        n = int(input("Masukkan ukuran papan (N): "))
+        if n < 1:
+            print("Ukuran papan harus >= 1")
+            return
+    except ValueError:
+        print("Input tidak valid!")
+        return
+
+    board = [['.' for _ in range(n)] for _ in range(n)]
+
+    if solve_nqueens(board, 0, n):
+        print(f"\nSolusi ditemukan untuk {n}-Queens:")
+        print_board_queens(board, n)
+        print("\nPosisi Ratu:")
+        for i in range(n):
+            for j in range(n):
+                if board[i][j] == 'Q':
+                    print(f"  Ratu {i+1}: Baris {i+1}, Kolom {j+1}")
+    else:
+        print(f"\nTidak ada solusi untuk {n}-Queens.")
+
+
+# ============================================================
+# 2. KNIGHT'S TOUR (TUR KUDA)
+# ============================================================
+
+# Semua kemungkinan gerak kuda (8 arah)
+KNIGHT_MOVES = [
+    (-2, -1), (-2, +1),
+    (-1, -2), (-1, +2),
+    (+1, -2), (+1, +2),
+    (+2, -1), (+2, +1),
+]
+
+
+def is_valid_move(board, x, y, n):
+    """Cek apakah posisi (x, y) valid dan belum dikunjungi."""
+    return 0 <= x < n and 0 <= y < n and board[x][y] == -1
+
+
+def get_degree(board, x, y, n):
+    """Hitung jumlah langkah valid dari posisi (x, y) - untuk heuristik Warnsdorff."""
+    count = 0
+    for dx, dy in KNIGHT_MOVES:
+        nx, ny = x + dx, y + dy
+        if is_valid_move(board, nx, ny, n):
+            count += 1
+    return count
+
+
+def solve_knights_tour(board, x, y, move_num, n):
+    """Rekursif backtracking dengan heuristik Warnsdorff untuk Knight's Tour."""
+    if move_num == n * n:
+        return True  # Semua petak telah dikunjungi
+
+    # Urutkan langkah berdasarkan heuristik Warnsdorff (pilih yang paling sedikit pilihan)
+    next_moves = []
+    for dx, dy in KNIGHT_MOVES:
+        nx, ny = x + dx, y + dy
+        if is_valid_move(board, nx, ny, n):
+            degree = get_degree(board, nx, ny, n)
+            next_moves.append((degree, nx, ny))
+
+    next_moves.sort()  # Urutkan dari degree terkecil
+
+    for _, nx, ny in next_moves:
+        board[nx][ny] = move_num
+        if solve_knights_tour(board, nx, ny, move_num + 1, n):
+            return True
+        board[nx][ny] = -1  # Backtrack
+
+    return False
+
+
+def print_board_knights(board, n):
+    """Cetak papan Knight's Tour."""
+    cell_width = len(str(n * n)) + 1
+    separator = "+" + ("-" * cell_width + "+") * n
+
+    print(separator)
+    for i in range(n):
+        row_str = "|"
+        for j in range(n):
+            row_str += str(board[i][j] + 1).center(cell_width) + "|"
+        print(row_str)
+        print(separator)
+
+
+def knights_tour_main():
+    print("\n" + "=" * 50)
+    print("      SOAL 2: KNIGHT'S TOUR (TUR KUDA)")
+    print("=" * 50)
+    try:
+        n = int(input("Masukkan ukuran papan (N, rekomendasi 5-8): "))
+        if n < 5:
+            print("Ukuran papan minimal 5 untuk solusi yang lebih mudah ditemukan.")
+            return
+        start_row = int(input(f"Masukkan baris awal kuda (1-{n}): ")) - 1
+        start_col = int(input(f"Masukkan kolom awal kuda (1-{n}): ")) - 1
+    except ValueError:
+        print("Input tidak valid!")
+        return
+
+    if not (0 <= start_row < n and 0 <= start_col < n):
+        print("Posisi awal di luar papan!")
+        return
+
+    board = [[-1] * n for _ in range(n)]
+    board[start_row][start_col] = 0  # Langkah pertama = 0
+
+    print(f"\nMencari solusi Knight's Tour {n}x{n} dari posisi ({start_row+1}, {start_col+1})...")
+
+    if solve_knights_tour(board, start_row, start_col, 1, n):
+        print("Solusi ditemukan!\n")
+        print_board_knights(board, n)
+        print("\nUrutan Langkah Kuda:")
+        move_list = [(0, 0)] * (n * n)
+        for i in range(n):
+            for j in range(n):
+                move_list[board[i][j]] = (i + 1, j + 1)
+        for step, (r, c) in enumerate(move_list):
+            print(f"  Langkah {step+1:3d}: Baris {r}, Kolom {c}")
+    else:
+        print("Tidak ada solusi ditemukan dari posisi tersebut.")
+        print("Coba posisi awal yang berbeda.")
+
+
+# ============================================================
+# 3. KNAPSACK PROBLEM
+# ============================================================
+
+def knapsack_recursive(weights, target, index, current_weight, selected):
+    """
+    Rekursif backtracking untuk Knapsack.
+    Mencari kombinasi barang yang totalnya == target.
+    """
+    # Basis: total tepat sama dengan target
+    if current_weight == target:
+        return True
+
+    # Basis: semua barang sudah dicoba atau berat melebihi target
+    if index >= len(weights) or current_weight > target:
+        return False
+
+    # Pilihan 1: Masukkan barang ke-index
+    selected.append(weights[index])
+    if knapsack_recursive(weights, target, index + 1,
+                          current_weight + weights[index], selected):
+        return True
+
+    # Backtrack: tidak jadi memasukkan barang
+    selected.pop()
+
+    # Pilihan 2: Lewati barang ke-index
+    if knapsack_recursive(weights, target, index + 1,
+                          current_weight, selected):
+        return True
+
+    return False
+
+
+def knapsack_all_solutions(weights, target, index, current_weight, selected, all_solutions):
+    """Cari SEMUA kombinasi yang totalnya == target."""
+    if current_weight == target:
+        all_solutions.append(list(selected))
+        return
+
+    if index >= len(weights) or current_weight > target:
+        return
+
+    # Masukkan barang ke-index
+    selected.append(weights[index])
+    knapsack_all_solutions(weights, target, index + 1,
+                           current_weight + weights[index], selected, all_solutions)
+    selected.pop()
+
+    # Lewati barang ke-index
+    knapsack_all_solutions(weights, target, index + 1,
+                           current_weight, selected, all_solutions)
+
+
+def knapsack_main():
+    print("\n" + "=" * 50)
+    print("        SOAL 3: KNAPSACK PROBLEM")
+    print("=" * 50)
+
+    print("\nGunakan contoh dari soal atau input manual?")
+    print("  1. Contoh soal (berat: 2,5,6,9,12,14,20 | target: 30)")
+    print("  2. Input manual")
+
+    try:
+        pilihan = int(input("Pilihan (1/2): "))
+    except ValueError:
+        print("Input tidak valid!")
+        return
+
+    if pilihan == 1:
+        weights = [2, 5, 6, 9, 12, 14, 20]
+        target = 30
+    elif pilihan == 2:
+        try:
+            raw = input("Masukkan berat barang (pisahkan dengan koma, contoh: 2,5,6,9): ")
+            weights = [int(x.strip()) for x in raw.split(",")]
+            target = int(input("Masukkan berat target knapsack: "))
+        except ValueError:
+            print("Input tidak valid!")
+            return
+    else:
+        print("Pilihan tidak valid!")
+        return
+
+    print(f"\nBarang tersedia : {weights}")
+    print(f"Berat target    : {target}")
+    print(f"Jumlah barang   : {len(weights)}")
+
+    # Cari satu solusi
+    selected_one = []
+    found = knapsack_recursive(weights, target, 0, 0, selected_one)
+
+    if found:
+        print(f"\n✓ SOLUSI DITEMUKAN!")
+        print(f"  Barang yang dipilih : {selected_one}")
+        print(f"  Total berat         : {sum(selected_one)}")
+        print(f"  Jumlah barang       : {len(selected_one)}")
+
+        # Tampilkan barang yang tidak dipilih
+        sisa = list(weights)
+        for item in selected_one:
+            sisa.remove(item)
+        print(f"  Barang tidak dipilih: {sisa}")
+
+        # Tawarkan semua solusi
+        print("\nCari semua kombinasi yang memenuhi? (y/n): ", end="")
+        jawab = input().strip().lower()
+        if jawab == 'y':
+            all_sol = []
+            knapsack_all_solutions(weights, target, 0, 0, [], all_sol)
+            print(f"\nTotal {len(all_sol)} kombinasi ditemukan:")
+            for i, sol in enumerate(all_sol, 1):
+                print(f"  Solusi {i:3d}: {sol}  (total: {sum(sol)})")
+    else:
+        print(f"\n✗ Tidak ada kombinasi barang yang totalnya tepat {target}.")
+        print("  Coba ubah target atau daftar barang.")
+
+
+# ============================================================
+# MENU UTAMA
+# ============================================================
+
+def main():
+    print("\n" + "=" * 50)
+    print("   PROGRAM ALGORITMA REKURSIF & BACKTRACKING")
+    print("=" * 50)
+
+    while True:
+        print("\nPilih soal yang ingin dijalankan:")
+        print("  1. N-Queens (N-Ratu)")
+        print("  2. Knight's Tour (Tur Kuda)")
+        print("  3. Knapsack Problem")
+        print("  4. Jalankan Semua")
+        print("  0. Keluar")
+
+        try:
+            pilihan = int(input("\nPilihan: "))
+        except ValueError:
+            print("Input tidak valid!")
+            continue
+
+        if pilihan == 1:
+            nqueens_main()
+        elif pilihan == 2:
+            knights_tour_main()
+        elif pilihan == 3:
+            knapsack_main()
+        elif pilihan == 4:
+            nqueens_main()
+            knights_tour_main()
+            knapsack_main()
+        elif pilihan == 0:
+            print("\nProgram selesai. Terima kasih!")
+            break
+        else:
+            print("Pilihan tidak valid, coba lagi.")
+
+
+if __name__ == "__main__":
+    main()
